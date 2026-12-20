@@ -1,6 +1,6 @@
 # Uppie Bird
 
-[![Uppie Bird](https://cupid.hackclub.com/api/games/nedeazw6ep/thumbnail.png?v=f6b863ef1c52)](https://cupid.hackclub.com/play/nedeazw6ep)
+[![Uppie Bird](https://cupid.hackclub.com/api/games/nedeazw6ep/thumbnail.png?v=07a55766c3df)](https://cupid.hackclub.com/play/nedeazw6ep)
 
 Flappy Bird but mirrored.
 

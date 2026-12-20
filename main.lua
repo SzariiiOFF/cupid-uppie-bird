@@ -1,5 +1,7 @@
-local bird = {x = 960, y = 500, w = 64, h = 64}
+local bird = {x = 960, y = 500, w = 64, h = 64, r = 0}
+
 local images = {}
+local animations = {}
 
 local pipes = {
   {x = 100, y = 400, w = 128, h = 256, scoreCount = false, orgPos = 0, pipeNumber = 0, r = 1, g = 0},
@@ -22,22 +24,52 @@ local paused = false
 local escapeDebounce = false
 
 local spaceDebounce = false
+local seconds = 0
+
+local day = false
+local dayTime = 60
+local dayTimer = 0
+
+local stars = {}
+local starNumber = 1000
+
+local sun = {x = 0, y = 0, orgX = 1920 / 2, orgY = 0, r = 0}
+local moon = {x = 0, y = 0, orgX = 1920 / 2, orgY = 0, r = 0}
+
+local backgroundParalax = 0
+local backgroundParalax2 = 0
 
 function love.load()
   math.randomseed(os.time())
 
   love.graphics.setDefaultFilter("nearest", "nearest") -- Sets filter to "nearest" for better pixel scaling so the immage does not look blurry
   images.bird = love.graphics.newImage("sprites/Bird.png")
+  images.sun = love.graphics.newImage("sprites/Sun.png")
+  images.moon = love.graphics.newImage("sprites/Moon.png")
+  animations.bird = newAnimation(love.graphics.newImage("sprites/Bird.png"), 32, 32, 0.5)
   images.background = love.graphics.newImage("sprites/Background.png")
   images.background2 = love.graphics.newImage("sprites/Background2.png")
 
   SetupGame()
 end
 
+local function GenerateStars()
+  for i = 1, starNumber do
+    randomX = math.random(0, 1920)
+    randomY = math.random(0, 1080)
+    stars[i] = {x = randomX, y = randomY, size = 2}
+  end
+end
+
 -- Game Setup --
 function SetupGame()
   score = 0
   pipeSpeed = 150
+
+  day = true
+  dayTimer = dayTime
+
+  bird.r = 0
 
   pos = 1
   pipeNumber = 0
@@ -58,8 +90,16 @@ function SetupGame()
     pipeNumber = pipeNumber + 1
     maxPipes = maxPipes + 1
   end
+
+  GenerateStars()
 end
 -- Game Setup --
+
+-- Map Function --
+function map(value, inMin, inMax, outMin, outMax)
+  return (value - inMin) * (outMax - outMin) / (inMax - inMin) + outMin
+end
+-- Map Function --
 
 -- Pipes --
 local function ChangePipeNumber(currentPipe)
@@ -90,7 +130,10 @@ local function PipeHandler(dt)
       for y = 0, bird.h do
         if bird.x + x > pipe.x and bird.x < pipe.x + pipe.w then
           if bird.y + y > pipe.y + pipe.h or bird.y < pipe.y then
-            gameOver = true
+            if gameOver == false then
+              seconds = 0.4
+              gameOver = true
+            end
             break
           end
         end
@@ -140,14 +183,20 @@ function love.update(dt)
     end
 
     if not spaceDebounce and gameOver then
-      SetupGame()
-      gameOver = false
-      bird.y = 500
+      if seconds <= 0 then
+        SetupGame()
+        gameOver = false
+        bird.y = 500
+      end
     end
 
     spaceDebounce = true
   else
     spaceDebounce = false
+  end
+
+  if seconds > 0 then
+    seconds = seconds - dt
   end
 
   if love.keyboard.isDown("escape") then
@@ -160,9 +209,40 @@ function love.update(dt)
   end
   -- Keyboard --
 
+  -- Sun and Moon --
+  sun.r = map(dayTimer, dayTime, 0, 0, 180)
+
+  if not day then
+    sun.r = -sun.r
+  end
+
+  local newSunAngle = math.rad(sun.r)
+
+  sun.x = sun.orgX - 16 * 5
+  sun.y = sun.orgY - 16 * 5
+
+  sun.x = sun.x + 900 * math.cos(newSunAngle)
+  sun.y = sun.y + 950 * math.sin(newSunAngle)
+
+  moon.r = map(dayTimer, dayTime, 0, 0, 180)
+
+  if day then
+    moon.r = -moon.r
+  end
+
+  local newMoonAngle = math.rad(moon.r)
+
+  moon.x = moon.orgX - 16 * 5
+  moon.y = moon.orgY - 16 * 5
+
+  moon.x = moon.x + 900 * math.cos(newMoonAngle)
+  moon.y = moon.y + 950 * math.sin(newMoonAngle)
+  -- Sun and Moon--
+
   -- Game Over --
   if gameOver then
-    bird.y = bird.y - 250 * dt
+    bird.y = bird.y - 750 * dt
+    bird.r = bird.r + 25 * dt
   end
 
   if gameOver or paused then
@@ -193,20 +273,52 @@ function love.update(dt)
   end
 
   if bird.y < 0 or bird.y + bird.h > 1080 then
+    if not gameOver then
+      seconds = 0.4
+    end
     gameOver = true
   end
   -- Bird Movement --
+
+  -- Bird Animations --
+  if not gameOver then
+    animations.bird.currentTime = animations.bird.currentTime + dt
+    if animations.bird.currentTime >= animations.bird.duration then
+        animations.bird.currentTime = animations.bird.currentTime - animations.bird.duration
+    end
+  end
+  -- Bird Animations --
+
+  -- Day and Night cycle --
+  dayTimer = dayTimer - dt
+
+  if dayTimer <= 0 then
+    day = not day
+    GenerateStars()
+    dayTimer = dayTime
+  end
+  -- Day and Night cycle --
 
   Difficulty()
   PipeHandler(dt)
 end
 
-backgroundParalax = 0
-backgroundParalax2 = 0
-
 function love.draw()
   -- Background --
-  love.graphics.clear(0.15, 0.2, 0.5)
+  if day then
+    love.graphics.clear(0.4, 0.8, 1)
+  else
+    love.graphics.clear(0.15, 0.1, 0.25)
+    for i = 1, starNumber do
+      love.graphics.circle("fill", stars[i].x, stars[i].y, stars[i].size)
+    end
+  end
+
+  -- Sun and Moon--
+  love.graphics.draw(images.sun, sun.x, sun.y, 0, 5, 5)
+  love.graphics.draw(images.moon, moon.x, moon.y, 0, 5, 5)
+  -- Sun and Moon--
+
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(images.background, backgroundParalax, 0, 0, 2, 2)
   love.graphics.draw(images.background, backgroundParalax - 1920, 0, 0, 2, 2)
@@ -218,7 +330,14 @@ function love.draw()
   love.graphics.setColor(1, 1, 1)
   local scaleX = bird.w / images.bird:getWidth()
   local scaleY = bird.h / images.bird:getHeight()
-  love.graphics.draw(images.bird, bird.x, bird.y, 0, scaleX, scaleY)
+  --love.graphics.draw(images.bird, bird.x, bird.y, 0, scaleX, scaleY)
+  local spriteNum = math.floor(animations.bird.currentTime / animations.bird.duration * #animations.bird.quads) + 1
+
+  if animations.bird.quads[spriteNum] == nil then
+    spriteNum = 1
+  end
+
+  love.graphics.draw(animations.bird.spriteSheet, animations.bird.quads[spriteNum], bird.x, bird.y, bird.r, 2)
   -- Bird --
 
   -- Pipes --
@@ -258,3 +377,22 @@ function love.draw()
     love.graphics.print("Pause", 800, 100, 0, 10, 10)
   end
 end
+
+-- Animation Functions --
+function newAnimation(image, width, height, duration)
+    local animation = {}
+    animation.spriteSheet = image;
+    animation.quads = {};
+
+    for y = 0, image:getHeight() - height, height do
+        for x = 0, image:getWidth() - width, width do
+            table.insert(animation.quads, love.graphics.newQuad(x, y, width, height, image:getDimensions()))
+        end
+    end
+
+    animation.duration = duration or 1
+    animation.currentTime = 0
+
+    return animation
+end
+-- Animation Functions --

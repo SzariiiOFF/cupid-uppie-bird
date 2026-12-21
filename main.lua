@@ -33,6 +33,11 @@ local dayTimer = 0
 local stars = {}
 local starNumber = 1000
 
+local clouds = {}
+local backClouds = {}
+local cloudSpawnTime = 5
+local cloudSpawnTimer = 0
+
 local sun = {x = 0, y = 0, orgX = 1920 / 2, orgY = 0, r = 0}
 local moon = {x = 0, y = 0, orgX = 1920 / 2, orgY = 0, r = 0}
 
@@ -44,8 +49,12 @@ function love.load()
 
   love.graphics.setDefaultFilter("nearest", "nearest") -- Sets filter to "nearest" for better pixel scaling so the immage does not look blurry
   images.bird = love.graphics.newImage("sprites/Bird.png")
+
   images.sun = love.graphics.newImage("sprites/Sun.png")
   images.moon = love.graphics.newImage("sprites/Moon.png")
+  images.cloud1 = love.graphics.newImage("sprites/Cloud01.png")
+  images.cloud2 = love.graphics.newImage("sprites/Cloud02.png")
+
   animations.bird = newAnimation(love.graphics.newImage("sprites/Bird.png"), 32, 32, 0.5)
   images.background = love.graphics.newImage("sprites/Background.png")
   images.background2 = love.graphics.newImage("sprites/Background2.png")
@@ -58,6 +67,86 @@ local function GenerateStars()
     randomX = math.random(0, 1920)
     randomY = math.random(0, 1080)
     stars[i] = {x = randomX, y = randomY, size = 2}
+  end
+end
+
+local maxClouds = 150
+
+local function SpawnCloud()
+  for cloudNumber = 1, maxClouds do
+    if clouds[cloudNumber] == nil then
+      randomScale = math.random(0.75, 1.25)
+      randomY = math.random(400, 970)
+      randomSpeed = math.random(100, 200)
+      randomAlpha = math.random(25, 65) / 100
+      clouds[cloudNumber] = {x = 1920, y = randomY, scale = randomScale, speed = randomSpeed, alpha = randomAlpha}
+      break
+    end
+  end
+end
+
+local function SpawnDummyCloud()
+  for cloudNumber = 1, maxClouds do
+    if clouds[cloudNumber] == nil then
+      randomScale = math.random(0.75, 1.25)
+      randomY = math.random(400, 970)
+      randomX = math.random(100, 1500)
+      randomSpeed = math.random(100, 200)
+      randomAlpha = math.random(25, 65) / 100
+      clouds[cloudNumber] = {x = randomX, y = randomY, scale = randomScale, speed = randomSpeed, alpha = randomAlpha}
+      break
+    end
+  end
+end
+
+local function SpawnBackCloud()
+  for cloudNumber = 1, maxClouds do
+    if backClouds[cloudNumber] == nil then
+      randomScale = math.random(0.75, 1.25)
+      randomY = math.random(200, 700)
+      randomSpeed = math.random(35, 75)
+      randomAlpha = math.random(25, 65) / 100
+      backClouds[cloudNumber] = {x = 1920, y = randomY, scale = randomScale, speed = randomSpeed, alpha = randomAlpha}
+      break
+    end
+  end
+end
+
+local function SpawnDummyBackCloud()
+  for cloudNumber = 1, maxClouds do
+    if backClouds[cloudNumber] == nil then
+      randomScale = math.random(0.75, 1.25)
+      randomY = math.random(200, 700)
+      randomX = math.random(100, 1500)
+      randomSpeed = math.random(35, 75)
+      randomAlpha = math.random(25, 65) / 100
+      backClouds[cloudNumber] = {x = randomX, y = randomY, scale = randomScale, speed = randomSpeed, alpha = randomAlpha}
+      break
+    end
+  end
+end
+
+local function MoveClouds(dt)
+  for cloudNumber = 1, maxClouds do
+    if clouds[cloudNumber] ~= nil then
+      clouds[cloudNumber].x = clouds[cloudNumber].x - clouds[cloudNumber].speed * dt
+
+      if clouds[cloudNumber].x < -750 then
+        clouds[cloudNumber] = nil
+      end
+    end
+  end
+end
+
+local function MoveBackClouds(dt)
+  for cloudNumber = 1, maxClouds do
+    if backClouds[cloudNumber] ~= nil then
+      backClouds[cloudNumber].x = backClouds[cloudNumber].x - backClouds[cloudNumber].speed * dt
+
+      if backClouds[cloudNumber].x < -750 then
+        backClouds[cloudNumber] = nil
+      end
+    end
   end
 end
 
@@ -92,6 +181,29 @@ function SetupGame()
   end
 
   GenerateStars()
+
+  for cloudNumber = 1, maxClouds do
+    clouds[cloudNumber] = nil
+  end
+  for cloudNumber = 1, maxClouds do
+    backClouds[cloudNumber] = nil
+  end
+
+  for cloudsToSpawn = 0, math.random(2, 5) do
+    SpawnCloud()
+  end
+
+  for cloudsToSpawn = 0, math.random(2, 5) do
+    SpawnBackCloud()
+  end
+
+  for cloudsToSpawn = 0, 25 do
+    SpawnDummyBackCloud()
+  end
+
+  for cloudsToSpawn = 0, 25 do
+    SpawnDummyCloud()
+  end
 end
 -- Game Setup --
 
@@ -239,6 +351,24 @@ function love.update(dt)
   moon.y = moon.y + 950 * math.sin(newMoonAngle)
   -- Sun and Moon--
 
+  -- Clouds --
+  MoveClouds(dt)
+  MoveBackClouds(dt)
+
+  if cloudSpawnTimer <= 0 and day then
+    for cloudsToSpawn = 0, math.random(2, 5) do
+      SpawnCloud()
+    end
+
+    for cloudsToSpawn = 0, math.random(2, 5) do
+      SpawnBackCloud()
+    end
+    cloudSpawnTimer = cloudSpawnTime - math.random(0, 100) / 100
+  else
+    cloudSpawnTimer = cloudSpawnTimer - dt
+  end
+  -- Clouds --
+
   -- Game Over --
   if gameOver then
     bird.y = bird.y - 750 * dt
@@ -319,11 +449,29 @@ function love.draw()
   love.graphics.draw(images.moon, moon.x, moon.y, 0, 5, 5)
   -- Sun and Moon--
 
+  -- Back Clouds --
+  for cloudNumber = 1, maxClouds do
+    if backClouds[cloudNumber] ~= nil then
+      love.graphics.setColor(1, 1, 1, backClouds[cloudNumber].alpha)
+      love.graphics.draw(images.cloud1, backClouds[cloudNumber].x, backClouds[cloudNumber].y, 0, 1 * backClouds[cloudNumber].scale, 1 * backClouds[cloudNumber].scale)
+    end
+  end
+  -- Back Clouds --
+
   love.graphics.setColor(1, 1, 1)
   love.graphics.draw(images.background, backgroundParalax, 0, 0, 2, 2)
   love.graphics.draw(images.background, backgroundParalax - 1920, 0, 0, 2, 2)
   love.graphics.draw(images.background2, backgroundParalax2, 0, 0, 2, 2)
   love.graphics.draw(images.background2, backgroundParalax2 - 1920, 0, 0, 2, 2)
+
+  -- Clouds --
+  for cloudNumber = 1, maxClouds do
+    if clouds[cloudNumber] ~= nil then
+      love.graphics.setColor(1, 1, 1, clouds[cloudNumber].alpha)
+      love.graphics.draw(images.cloud1, clouds[cloudNumber].x, clouds[cloudNumber].y, 0, 3 * clouds[cloudNumber].scale, 3 * clouds[cloudNumber].scale)
+    end
+  end
+  -- Clouds --
   -- Background --
 
   -- Bird --
@@ -343,14 +491,17 @@ function love.draw()
   -- Pipes --
   love.graphics.setColor(0, 0.5, 0.25)
   for _, pipe in pairs(pipes) do
-    love.graphics.setColor(0, 0.55, 0.15)
     -- Top pipe --
+    love.graphics.setColor(0, 0.55, 0.15)
     love.graphics.rectangle("fill", pipe.x, pipe.y, pipe.w, -1080)
+    love.graphics.setColor(0, 0.5, 0.15)
     love.graphics.rectangle("fill", pipe.x - 32, pipe.y, pipe.w + 64, -32)
     -- Top pipe --
 
     -- Bottom pipe --
+    love.graphics.setColor(0, 0.55, 0.15)
     love.graphics.rectangle("fill", pipe.x, pipe.y + pipe.h, pipe.w, 1080)
+    love.graphics.setColor(0, 0.5, 0.15)
     love.graphics.rectangle("fill", pipe.x - 32, pipe.y + pipe.h, pipe.w + 64, -32)
     -- Bottom pipe --
   end

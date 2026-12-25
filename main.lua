@@ -743,15 +743,33 @@ function love.draw()
     -- Top pipe --
     love.graphics.setColor(0, 0.55, 0.15)
     love.graphics.rectangle("fill", pipe.x, pipe.y, pipe.w, -1080)
-    love.graphics.setColor(0, 0.5, 0.15)
+    love.graphics.setColor(0, 0.575, 0.20)
+    love.graphics.rectangle("fill", pipe.x + 25, pipe.y, pipe.w - 50, -1080)
+    love.graphics.setColor(0, 0.6, 0.20)
+    love.graphics.rectangle("fill", pipe.x + 48, pipe.y, pipe.w - 96, -1080)
+
+    love.graphics.setColor(0, 0.425, 0.20)
     love.graphics.rectangle("fill", pipe.x - 32, pipe.y, pipe.w + 64, -32)
+    love.graphics.setColor(0, 0.45, 0.20)
+    love.graphics.rectangle("fill", pipe.x, pipe.y, pipe.w, -32)
+    love.graphics.setColor(0, 0.475, 0.15)
+    love.graphics.rectangle("fill", pipe.x + 32, pipe.y, pipe.w - 64, -32)
     -- Top pipe --
 
     -- Bottom pipe --
     love.graphics.setColor(0, 0.55, 0.15)
     love.graphics.rectangle("fill", pipe.x, pipe.y + pipe.h, pipe.w, 1080)
-    love.graphics.setColor(0, 0.5, 0.15)
+    love.graphics.setColor(0, 0.575, 0.20)
+    love.graphics.rectangle("fill", pipe.x + 25, pipe.y + pipe.h, pipe.w - 50, 1080)
+    love.graphics.setColor(0, 0.6, 0.20)
+    love.graphics.rectangle("fill", pipe.x + 48, pipe.y + pipe.h, pipe.w - 96, 1080)
+
+    love.graphics.setColor(0, 0.425, 0.20)
     love.graphics.rectangle("fill", pipe.x - 32, pipe.y + pipe.h, pipe.w + 64, -32)
+    love.graphics.setColor(0, 0.45, 0.20)
+    love.graphics.rectangle("fill", pipe.x, pipe.y + pipe.h, pipe.w, -32)
+    love.graphics.setColor(0, 0.475, 0.15)
+    love.graphics.rectangle("fill", pipe.x + 32, pipe.y + pipe.h, pipe.w - 64, -32)
     -- Bottom pipe --
   end
   -- Pipes --

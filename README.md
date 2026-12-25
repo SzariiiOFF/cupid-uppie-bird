@@ -5,7 +5,7 @@
 Flappy Bird but every end of night it flips the world around.
 
 Space to go down
-Escape to pause
+Escape or "q" to pause
 
 **[Play it on Cupid](https://cupid.hackclub.com/play/nedeazw6ep)**
 

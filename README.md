@@ -1,8 +1,8 @@
-# Uppie Bird
+# Flippie Bird
 
-[![Uppie Bird](https://cupid.hackclub.com/api/games/nedeazw6ep/thumbnail.png?v=07a55766c3df)](https://cupid.hackclub.com/play/nedeazw6ep)
+[![Flippie Bird](https://cupid.hackclub.com/api/games/nedeazw6ep/thumbnail.png?v=07a55766c3df)](https://cupid.hackclub.com/play/nedeazw6ep)
 
-Flappy Bird but mirrored.
+Flappy Bird but every end of night it flips the world around.
 
 Space to go down
 Escape to pause

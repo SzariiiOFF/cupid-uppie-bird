@@ -1,4 +1,4 @@
-local bird = {x = 960, y = 500, w = 64, h = 64, r = 0}
+local bird = {x = 960, y = 500, orgY = 500, w = 64, h = 64, r = 0, yDeadSpace = 6}
 
 local images = {}
 local animations = {}
@@ -14,6 +14,9 @@ local pipes = {
 
 local maxPipes = -1
 local pipeSpeed = 150
+
+local flipped = false
+local flippedTimer = 0
 
 local score = 0
 
@@ -70,6 +73,7 @@ local function GenerateStars()
   end
 end
 
+-- Cloud Functions --
 local maxClouds = 150
 
 local function SpawnCloud()
@@ -79,7 +83,12 @@ local function SpawnCloud()
       randomY = math.random(400, 970)
       randomSpeed = math.random(100, 200)
       randomAlpha = math.random(25, 65) / 100
-      clouds[cloudNumber] = {x = 1920, y = randomY, scale = randomScale, speed = randomSpeed, alpha = randomAlpha}
+      if flipped then
+        randomY = math.random(100, 750)
+        clouds[cloudNumber] = {x = -350, y = randomY, scale = randomScale, speed = randomSpeed, alpha = randomAlpha}
+      else
+        clouds[cloudNumber] = {x = 1920, y = randomY, scale = randomScale, speed = randomSpeed, alpha = randomAlpha}
+      end
       break
     end
   end
@@ -93,7 +102,12 @@ local function SpawnDummyCloud()
       randomX = math.random(100, 1500)
       randomSpeed = math.random(100, 200)
       randomAlpha = math.random(25, 65) / 100
-      clouds[cloudNumber] = {x = randomX, y = randomY, scale = randomScale, speed = randomSpeed, alpha = randomAlpha}
+      if flipped then
+        randomY = math.random(100, 750)
+        clouds[cloudNumber] = {x = randomX, y = randomY, scale = randomScale, speed = randomSpeed, alpha = randomAlpha}
+      else
+        clouds[cloudNumber] = {x = randomX, y = randomY, scale = randomScale, speed = randomSpeed, alpha = randomAlpha}
+      end
       break
     end
   end
@@ -106,7 +120,12 @@ local function SpawnBackCloud()
       randomY = math.random(200, 700)
       randomSpeed = math.random(35, 75)
       randomAlpha = math.random(25, 65) / 100
-      backClouds[cloudNumber] = {x = 1920, y = randomY, scale = randomScale, speed = randomSpeed, alpha = randomAlpha}
+      if flipped then
+        randomY = math.random(400, 900)
+        backClouds[cloudNumber] = {x = -350, y = randomY, scale = randomScale, speed = randomSpeed, alpha = randomAlpha}
+      else
+        backClouds[cloudNumber] = {x = 1920, y = randomY, scale = randomScale, speed = randomSpeed, alpha = randomAlpha}
+      end
       break
     end
   end
@@ -120,7 +139,12 @@ local function SpawnDummyBackCloud()
       randomX = math.random(100, 1500)
       randomSpeed = math.random(35, 75)
       randomAlpha = math.random(25, 65) / 100
-      backClouds[cloudNumber] = {x = randomX, y = randomY, scale = randomScale, speed = randomSpeed, alpha = randomAlpha}
+      if flipped then
+        randomY = math.random(400, 1000)
+        backClouds[cloudNumber] = {x = randomX, y = randomY, scale = randomScale, speed = randomSpeed, alpha = randomAlpha}
+      else
+        backClouds[cloudNumber] = {x = randomX, y = randomY, scale = randomScale, speed = randomSpeed, alpha = randomAlpha}
+      end
       break
     end
   end
@@ -129,10 +153,18 @@ end
 local function MoveClouds(dt)
   for cloudNumber = 1, maxClouds do
     if clouds[cloudNumber] ~= nil then
-      clouds[cloudNumber].x = clouds[cloudNumber].x - clouds[cloudNumber].speed * dt
+      if flipped then
+        clouds[cloudNumber].x = clouds[cloudNumber].x + clouds[cloudNumber].speed * dt
 
-      if clouds[cloudNumber].x < -750 then
-        clouds[cloudNumber] = nil
+        if clouds[cloudNumber].x > 1920 + 750 then
+          clouds[cloudNumber] = nil
+        end
+      else
+        clouds[cloudNumber].x = clouds[cloudNumber].x - clouds[cloudNumber].speed * dt
+
+        if clouds[cloudNumber].x < -750 then
+          clouds[cloudNumber] = nil
+        end
       end
     end
   end
@@ -141,12 +173,70 @@ end
 local function MoveBackClouds(dt)
   for cloudNumber = 1, maxClouds do
     if backClouds[cloudNumber] ~= nil then
-      backClouds[cloudNumber].x = backClouds[cloudNumber].x - backClouds[cloudNumber].speed * dt
+      if flipped then
+        backClouds[cloudNumber].x = backClouds[cloudNumber].x + backClouds[cloudNumber].speed * dt
 
-      if backClouds[cloudNumber].x < -750 then
-        backClouds[cloudNumber] = nil
+        if backClouds[cloudNumber].x > 1920 + 750 then
+          backClouds[cloudNumber] = nil
+        end
+      else
+        backClouds[cloudNumber].x = backClouds[cloudNumber].x - backClouds[cloudNumber].speed * dt
+
+        if backClouds[cloudNumber].x < -750 then
+          backClouds[cloudNumber] = nil
+        end
       end
     end
+  end
+end
+
+-- Cloud Functions --
+
+local function SpawnStartingPipes()
+  pos = 1
+  pipeNumber = 0
+  maxPipes = -1
+
+  if flipped then
+    pos = 1920
+    for _, pipe in pairs(pipes) do
+      max = pos
+      min = pos
+      pipe.x = math.random(min, max)
+      pipe.orgPos = pipe.x
+      pipe.y = math.random(100, 800)
+      pos = pos + 690
+
+      pipe.scoreCount = false
+
+      pipe.pipeNumber = pipeNumber
+
+      pipeNumber = pipeNumber + 1
+      maxPipes = maxPipes + 1
+    end
+  else
+    pos = 1
+    for _, pipe in pairs(pipes) do
+      max = -pos
+      min = -pos
+      pipe.x = math.random(min, max)
+      pipe.orgPos = pipe.x
+      pipe.y = math.random(100, 800)
+      pos = pos + 690
+
+      pipe.scoreCount = false
+
+      pipe.pipeNumber = pipeNumber
+
+      pipeNumber = pipeNumber + 1
+      maxPipes = maxPipes + 1
+    end
+  end
+end
+
+local function DespawnPipes()
+  for _, pipe in pairs(pipes) do
+    pipe = nil
   end
 end
 
@@ -160,25 +250,7 @@ function SetupGame()
 
   bird.r = 0
 
-  pos = 1
-  pipeNumber = 0
-  maxPipes = -1
-  for _, pipe in pairs(pipes) do
-
-    max = -pos
-    min = -pos
-    pipe.x = math.random(min, max)
-    pipe.orgPos = pipe.x
-    pipe.y = math.random(100, 800)
-    pos = pos + 690
-
-    pipe.scoreCount = false
-
-    pipe.pipeNumber = pipeNumber
-
-    pipeNumber = pipeNumber + 1
-    maxPipes = maxPipes + 1
-  end
+  SpawnStartingPipes()
 
   GenerateStars()
 
@@ -228,7 +300,11 @@ end
 local function SetNewPipePosition(currentPipe)
   for _, pipe in pairs(pipes) do
     if pipe.pipeNumber == maxPipes - 1 then
-      currentPipe.x = pipe.x - 690
+      if flipped then
+        currentPipe.x = pipe.x + 690
+      else
+        currentPipe.x = pipe.x - 690
+      end
     end
   end
 
@@ -240,13 +316,25 @@ local function PipeHandler(dt)
     -- Hit Detection --
     for x = 0, bird.w do
       for y = 0, bird.h do
-        if bird.x + x > pipe.x and bird.x < pipe.x + pipe.w then
-          if bird.y + y > pipe.y + pipe.h or bird.y < pipe.y then
-            if gameOver == false then
-              seconds = 0.4
-              gameOver = true
+        if flipped then
+          if bird.x - x > pipe.x and bird.x < pipe.x + pipe.w then
+            if bird.y - y > pipe.y + pipe.h or bird.y - bird.h + bird.yDeadSpace < pipe.y then
+              if gameOver == false then
+                seconds = 0.4
+                gameOver = true
+              end
+              break
             end
-            break
+          end
+        else
+          if bird.x + x > pipe.x and bird.x < pipe.x + pipe.w then
+            if bird.y + y > pipe.y + pipe.h or bird.y < pipe.y then
+              if gameOver == false then
+                seconds = 0.4
+                gameOver = true
+              end
+              break
+            end
           end
         end
       end
@@ -254,24 +342,48 @@ local function PipeHandler(dt)
     -- Hit Detection --
 
     -- Pipe Movement --
-    pipe.x = pipe.x + pipeSpeed * dt
+    if flipped then
+      pipe.x = pipe.x - pipeSpeed * dt
 
-    if pipe.x > 1920 + 128 then
-      pipe.scoreCount = false
-      ChangePipeNumber(pipe)
-      SetNewPipePosition(pipe)
+      if pipe.x < 0 - 128 then
+        pipe.scoreCount = false
+        ChangePipeNumber(pipe)
+        SetNewPipePosition(pipe)
+      end
+    else
+      pipe.x = pipe.x + pipeSpeed * dt
+
+      if pipe.x > 1920 + 128 then
+        pipe.scoreCount = false
+        ChangePipeNumber(pipe)
+        SetNewPipePosition(pipe)
+      end
     end
     -- Pipe Movement --
 
     -- Score Detection --
-    if pipe.x > bird.x + bird.w  and not pipe.scoreCount then
-      score = score + 1
-      pipe.scoreCount = true
+    if flipped then
+      if pipe.x < bird.x and not pipe.scoreCount then
+        score = score + 1
+        pipe.scoreCount = true
+      end
+    else
+      if pipe.x > bird.x + bird.w  and not pipe.scoreCount then
+        score = score + 1
+        pipe.scoreCount = true
+      end
     end
     -- Score Detection --
   end
 end
 -- Pipes --
+
+local function FlipWorld()
+  DespawnPipes()
+  flipped = not flipped
+  bird.y = bird.orgY
+  SpawnStartingPipes()
+end
 
 local function Difficulty()
   if score < 5 then
@@ -330,11 +442,23 @@ function love.update(dt)
 
   local newSunAngle = math.rad(sun.r)
 
-  sun.x = sun.orgX - 16 * 5
-  sun.y = sun.orgY - 16 * 5
+  if flipped then
+    sun.orgY = 1080
 
-  sun.x = sun.x + 900 * math.cos(newSunAngle)
-  sun.y = sun.y + 950 * math.sin(newSunAngle)
+    sun.x = sun.orgX - 16 * 5
+    sun.y = sun.orgY - 16 * 5
+
+    sun.x = sun.x - 900 * math.cos(newSunAngle)
+    sun.y = sun.y - 950 * math.sin(newSunAngle)
+  else
+    sun.orgY = 0
+
+    sun.x = sun.orgX - 16 * 5
+    sun.y = sun.orgY - 16 * 5
+
+    sun.x = sun.x + 900 * math.cos(newSunAngle)
+    sun.y = sun.y + 950 * math.sin(newSunAngle)
+  end
 
   moon.r = map(dayTimer, dayTime, 0, 0, 180)
 
@@ -344,11 +468,23 @@ function love.update(dt)
 
   local newMoonAngle = math.rad(moon.r)
 
-  moon.x = moon.orgX - 16 * 5
-  moon.y = moon.orgY - 16 * 5
+  if flipped then
+    moon.orgY = 1080
 
-  moon.x = moon.x + 900 * math.cos(newMoonAngle)
-  moon.y = moon.y + 950 * math.sin(newMoonAngle)
+    moon.x = moon.orgX - 16 * 5
+    moon.y = moon.orgY - 16 * 5
+
+    moon.x = moon.x - 900 * math.cos(newMoonAngle)
+    moon.y = moon.y - 950 * math.sin(newMoonAngle)
+  else
+    moon.orgY = 0
+
+    moon.x = moon.orgX - 16 * 5
+    moon.y = moon.orgY - 16 * 5
+
+    moon.x = moon.x + 900 * math.cos(newMoonAngle)
+    moon.y = moon.y + 950 * math.sin(newMoonAngle)
+  end
   -- Sun and Moon--
 
   -- Clouds --
@@ -380,25 +516,47 @@ function love.update(dt)
   end
   -- Game Over --
 
-  if backgroundParalax > 1920 then
-    backgroundParalax = 0
-  else
-    backgroundParalax = backgroundParalax + pipeSpeed / 3 * dt
-  end
+  if flipped then
+    if backgroundParalax < 0 then
+      backgroundParalax = 1920
+    else
+      backgroundParalax = backgroundParalax - pipeSpeed / 3 * dt
+    end
 
-  if backgroundParalax2 > 1920 then
-    backgroundParalax2 = 0
+    if backgroundParalax2 < 0 then
+      backgroundParalax2 = 1920
+    else
+      backgroundParalax2 = backgroundParalax2 - pipeSpeed / 2 * dt
+    end
   else
-    backgroundParalax2 = backgroundParalax2 + pipeSpeed / 2 * dt
+    if backgroundParalax > 1920 then
+      backgroundParalax = 0
+    else
+      backgroundParalax = backgroundParalax + pipeSpeed / 3 * dt
+    end
+
+    if backgroundParalax2 > 1920 then
+      backgroundParalax2 = 0
+    else
+      backgroundParalax2 = backgroundParalax2 + pipeSpeed / 2 * dt
+    end
   end
 
   -- Bird Movement --
   if not goingUp then
-    bird.y = bird.y - 3.5 * 100 * dt
+    if flipped then
+      bird.y = bird.y + 3.5 * 100 * dt
+    else
+      bird.y = bird.y - 3.5 * 100 * dt
+    end
   end
 
   if goingUp then
-    bird.y = bird.y + 3.5 * 100 * dt
+    if flipped then
+      bird.y = bird.y - 3.5 * 100 * dt
+    else
+      bird.y = bird.y + 3.5 * 100 * dt
+    end
     goingUp = false
   end
 
@@ -426,6 +584,13 @@ function love.update(dt)
     day = not day
     GenerateStars()
     dayTimer = dayTime
+
+    if flippedTimer >= 1 then
+      FlipWorld()
+      flippedTimer = 0
+    else
+      flippedTimer = flippedTimer + 1
+    end
   end
   -- Day and Night cycle --
 
@@ -434,6 +599,9 @@ function love.update(dt)
 end
 
 function love.draw()
+  local flippedScale = 0
+  local flippedYPos = 0
+
   -- Background --
   if day then
     love.graphics.clear(0.4, 0.8, 1)
@@ -450,42 +618,70 @@ function love.draw()
   -- Sun and Moon--
 
   -- Back Clouds --
+  if flipped then
+    flippedScale = -1
+  else
+    flippedScale = 1
+  end
+
   for cloudNumber = 1, maxClouds do
     if backClouds[cloudNumber] ~= nil then
       love.graphics.setColor(1, 1, 1, backClouds[cloudNumber].alpha)
-      love.graphics.draw(images.cloud1, backClouds[cloudNumber].x, backClouds[cloudNumber].y, 0, 1 * backClouds[cloudNumber].scale, 1 * backClouds[cloudNumber].scale)
+      love.graphics.draw(images.cloud1, backClouds[cloudNumber].x, backClouds[cloudNumber].y, 0, 1 * backClouds[cloudNumber].scale, 1 * backClouds[cloudNumber].scale * flippedScale)
     end
   end
   -- Back Clouds --
 
+  -- Parallax Background --
+  if flipped then
+    flippedScale = -2
+    flippedYPos = 1080
+  else
+    flippedScale = 2
+    flippedYPos = 0
+  end
+
   love.graphics.setColor(1, 1, 1)
-  love.graphics.draw(images.background, backgroundParalax, 0, 0, 2, 2)
-  love.graphics.draw(images.background, backgroundParalax - 1920, 0, 0, 2, 2)
-  love.graphics.draw(images.background2, backgroundParalax2, 0, 0, 2, 2)
-  love.graphics.draw(images.background2, backgroundParalax2 - 1920, 0, 0, 2, 2)
+  love.graphics.draw(images.background, backgroundParalax, flippedYPos, 0, 2, flippedScale)
+  love.graphics.draw(images.background, backgroundParalax - 1920, flippedYPos, 0, 2, flippedScale)
+  love.graphics.draw(images.background2, backgroundParalax2, flippedYPos, 0, 2, flippedScale)
+  love.graphics.draw(images.background2, backgroundParalax2 - 1920, flippedYPos, 0, 2, flippedScale)
+  -- Parallax Background --
 
   -- Clouds --
+  if flipped then
+    flippedScale = -1
+  else
+    flippedScale = 1
+  end
+
   for cloudNumber = 1, maxClouds do
     if clouds[cloudNumber] ~= nil then
       love.graphics.setColor(1, 1, 1, clouds[cloudNumber].alpha)
-      love.graphics.draw(images.cloud1, clouds[cloudNumber].x, clouds[cloudNumber].y, 0, 3 * clouds[cloudNumber].scale, 3 * clouds[cloudNumber].scale)
+      love.graphics.draw(images.cloud1, clouds[cloudNumber].x, clouds[cloudNumber].y, 0, 3 * clouds[cloudNumber].scale, 3 * clouds[cloudNumber].scale * flippedScale)
     end
   end
   -- Clouds --
   -- Background --
 
   -- Bird --
+  if flipped then
+    flippedScale = -2
+  else
+    flippedScale = 2
+  end
+
   love.graphics.setColor(1, 1, 1)
   local scaleX = bird.w / images.bird:getWidth()
   local scaleY = bird.h / images.bird:getHeight()
-  --love.graphics.draw(images.bird, bird.x, bird.y, 0, scaleX, scaleY)
+  --love.graphics.draw(images.bird, bird.x, bird.y, 0, -scaleX, -scaleY)
   local spriteNum = math.floor(animations.bird.currentTime / animations.bird.duration * #animations.bird.quads) + 1
 
   if animations.bird.quads[spriteNum] == nil then
     spriteNum = 1
   end
 
-  love.graphics.draw(animations.bird.spriteSheet, animations.bird.quads[spriteNum], bird.x, bird.y, bird.r, 2)
+  love.graphics.draw(animations.bird.spriteSheet, animations.bird.quads[spriteNum], bird.x, bird.y, bird.r, flippedScale)
   -- Bird --
 
   -- Pipes --

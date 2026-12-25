@@ -1,3 +1,5 @@
+local cupid = require("cupid")
+
 local bird = {x = 960, y = 500, orgY = 500, w = 64, h = 64, r = 0, yDeadSpace = 6}
 
 local images = {}
@@ -437,7 +439,7 @@ function love.update(dt)
     seconds = seconds - dt
   end
 
-  if love.keyboard.isDown("escape") then
+  if love.keyboard.isDown("escape") or love.keyboard.isDown("q") then
     if not escapeDebounce then
       paused = not paused
       escapeDebounce = true
@@ -502,8 +504,10 @@ function love.update(dt)
   -- Sun and Moon--
 
   -- Clouds --
-  MoveClouds(dt)
-  MoveBackClouds(dt)
+  if not paused then
+    MoveClouds(dt)
+    MoveBackClouds(dt)
+  end
 
   if cloudSpawnTimer <= 0 and day then
     for cloudsToSpawn = 0, math.random(2, 5) do
@@ -632,6 +636,17 @@ function love.update(dt)
 
   Difficulty()
   PipeHandler(dt)
+end
+
+local function CheckAndSaveHighScore()
+  local lastHighScore = cupid.load("highscore", 0)
+
+  if score > lastHighScore then
+    cupid.save("highscore", score)
+    return score
+  end
+
+  return lastHighScore
 end
 
 function love.draw()
@@ -763,6 +778,8 @@ function love.draw()
     love.graphics.setColor(1, 1, 1)
     love.graphics.print("Game Over", 600, 100, 0, 10, 10)
     love.graphics.print('Press "space" to play again', 400, 500, 0, 7, 7)
+    love.graphics.print("Highscore:", 600, 700, 0, 7, 7)
+    love.graphics.print(CheckAndSaveHighScore(), 1100, 700, 0, 7, 7)
   end
 
   if paused and not gameOver then

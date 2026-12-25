@@ -58,6 +58,8 @@ function love.load()
   images.cloud1 = love.graphics.newImage("sprites/Cloud01.png")
   images.cloud2 = love.graphics.newImage("sprites/Cloud02.png")
 
+  images.curvedArrow = love.graphics.newImage("sprites/CurvedArrow.png")
+
   animations.bird = newAnimation(love.graphics.newImage("sprites/Bird.png"), 32, 32, 0.5)
   images.background = love.graphics.newImage("sprites/Background.png")
   images.background2 = love.graphics.newImage("sprites/Background2.png")
@@ -192,6 +194,14 @@ end
 
 -- Cloud Functions --
 
+local pipesToSpawn = 6
+
+local function InitializePipes()
+  for pipeNumber = 1, pipesToSpawn do
+    pipes[pipeNumber] = {x = 0, y = 0, w = 128, h = 256, scoreCount = false, orgPos = 0, pipeNumber = 0, r = 1, g = 1}
+  end
+end
+
 local function SpawnStartingPipes()
   pos = 1
   pipeNumber = 0
@@ -235,9 +245,10 @@ local function SpawnStartingPipes()
 end
 
 local function DespawnPipes()
-  for _, pipe in pairs(pipes) do
-    pipe = nil
+  for pipeNumber = 1, maxPipes + 1 do
+    pipes[pipeNumber] = nil
   end
+  maxPipes = -1
 end
 
 -- Game Setup --
@@ -378,11 +389,14 @@ local function PipeHandler(dt)
 end
 -- Pipes --
 
+local flippingTimer = -100
+
 local function FlipWorld()
   DespawnPipes()
   flipped = not flipped
+  flippingTimer = 1.5
   bird.y = bird.orgY
-  SpawnStartingPipes()
+  --SpawnStartingPipes()
 end
 
 local function Difficulty()
@@ -560,11 +574,20 @@ function love.update(dt)
     goingUp = false
   end
 
-  if bird.y < 0 or bird.y + bird.h > 1080 then
-    if not gameOver then
-      seconds = 0.4
+  if flipped then
+    if bird.y - bird.h < 0 or bird.y > 1080 then
+      if not gameOver then
+        seconds = 0.4
+      end
+      gameOver = true
     end
-    gameOver = true
+  else
+    if bird.y < 0 or bird.y + bird.h > 1080 then
+      if not gameOver then
+        seconds = 0.4
+      end
+      gameOver = true
+    end
   end
   -- Bird Movement --
 
@@ -588,11 +611,24 @@ function love.update(dt)
     if flippedTimer >= 1 then
       FlipWorld()
       flippedTimer = 0
+      dayTimer = dayTimer + 1.5
     else
       flippedTimer = flippedTimer + 1
     end
   end
   -- Day and Night cycle --
+
+  if flippingTimer <= 0 and flippingTimer >= -50 then
+    flippingTimer = -100
+    InitializePipes()
+    SpawnStartingPipes()
+  end
+
+  if flippingTimer > 0 then
+    bird.y = bird.orgY
+    flippingTimer = flippingTimer - dt
+    DespawnPipes()
+  end
 
   Difficulty()
   PipeHandler(dt)
@@ -603,6 +639,8 @@ function love.draw()
   local flippedYPos = 0
 
   -- Background --
+  love.graphics.setColor(1, 1, 1)
+
   if day then
     love.graphics.clear(0.4, 0.8, 1)
   else
@@ -708,6 +746,16 @@ function love.draw()
   love.graphics.print("Score: ", 960, 0, 0, 4, 4)
   love.graphics.print(score, 1125, 0, 0, 4, 4)
   -- Score --
+
+  -- Flipping Animation --
+  love.graphics.setColor(0, 0, 0)
+  if flippingTimer > 0 then
+    love.graphics.rectangle("fill", 0, 0, 1920, 1080)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(images.curvedArrow, 1920 / 2 - 32 * 7, 1080 / 2 - 32 * 7, 0, 10, 10)
+    love.graphics.draw(images.curvedArrow, 1920 / 2 + 32 * 7, 1080 / 2 + 32 * 7, math.rad(180), 10, 10)
+  end
+  -- Flipping Animation --
 
   if gameOver then
     love.graphics.setColor(0, 0, 0, 0.75)
